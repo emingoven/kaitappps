@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kitap Takip</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+:root{
+--bg:#f2f2f7;
+--card:#ffffff;
+--text:#111;
+--accent:#007aff;
+}
+
+.dark{
+--bg:#0f0f10;
+--card:#1c1c1e;
+--text:#f2f2f2;
+--accent:#0a84ff;
+}
+
+body{
+margin:0;
+font-family:-apple-system,BlinkMacSystemFont;
+background:var(--bg);
+color:var(--text);
+transition:0.3s;
+}
+
+header{
+padding:20px;
+text-align:center;
+font-size:24px;
+font-weight:bold;
+}
+
+.container{
+max-width:520px;
+margin:auto;
+padding:10px;
+}
+
+.card{
+background:var(--card);
+padding:16px;
+border-radius:16px;
+margin-top:12px;
+box-shadow:0 5px 15px rgba(0,0,0,0.08);
+transition:0.3s;
+}
+
+input{
+width:100%;
+padding:12px;
+margin-top:8px;
+border-radius:10px;
+border:1px solid #ccc;
+font-size:16px;
+}
+
+button{
+width:100%;
+padding:12px;
+margin-top:10px;
+border-radius:10px;
+border:none;
+font-size:16px;
+background:var(--accent);
+color:white;
+cursor:pointer;
+transition:0.15s;
+}
+
+button:hover{
+transform:scale(1.03);
+}
+
+button:active{
+transform:scale(0.95);
+}
+
+.delete{
+background:#ff3b30;
+}
+
+.edit{
+background:#ff9f0a;
+}
+
+.book{
+padding:10px;
+border-bottom:1px solid rgba(0,0,0,0.08);
+}
+
+.badge{
+display:inline-block;
+background:#ffd60a;
+padding:8px;
+border-radius:8px;
+margin:5px;
+font-size:14px;
+}
+
+.topbar{
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.modeBtn{
+width:auto;
+padding:8px 14px;
+font-size:14px;
+}
+
+.progress{
+font-size:18px;
+margin-top:8px;
+}
+
+img{
+width:100%;
+border-radius:12px;
+margin-top:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+
+<div class="topbar">
+📚 Kitap Takip
+<button class="modeBtn" onclick="toggleMode()">🌙/☀️</button>
+</div>
+
+</header>
+
+<div class="container">
+
+<div class="card">
+
+<h3>Bugün Okudukların</h3>
+
+<input id="book" placeholder="Kitap adı">
+
+<input id="pages" type="number" placeholder="Okunan sayfa">
+
+<button onclick="addEntry()">Kaydet</button>
+
+</div>
+
+
+<div class="card">
+
+<h3>Hedef</h3>
+
+<input id="goal" type="number" placeholder="Günlük sayfa hedefi">
+
+<button onclick="saveGoal()">Kaydet</button>
+
+<div class="progress" id="progress"></div>
+
+</div>
+
+
+<div class="card">
+
+<h3>İlerleme Grafiği</h3>
+
+<canvas id="chart"></canvas>
+
+</div>
+
+
+<div class="card">
+
+<h3>📚 Kitaplık</h3>
+
+<div id="library"></div>
+
+</div>
+
+
+<div class="card">
+
+<h3>🏆 Rozetler</h3>
+
+<div id="badges"></div>
+
+</div>
+
+
+<div class="card">
+
+<h3>Kayıtlar</h3>
+
+<div id="entries"></div>
+
+</div>
+
+<div class="card">
+
+<h3>Okuma İlhamı</h3>
+
+<img src="https://images.unsplash.com/photo-1512820790803-83ca734da794">
+
+</div>
+
+</div>
+
+<script>
+
+let entries = JSON.parse(localStorage.getItem("entries")) || []
+let goal = localStorage.getItem("goal") || 0
+
+function toggleMode(){
+
+document.body.classList.toggle("dark")
+
+}
+
+function saveGoal(){
+
+goal = document.getElementById("goal").value
+localStorage.setItem("goal",goal)
+updateUI()
+
+}
+
+function addEntry(){
+
+let book=document.getElementById("book").value
+let pages=parseInt(document.getElementById("pages").value)
+
+if(!book||!pages)return
+
+entries.push({
+book,
+pages,
+date:new Date().toLocaleDateString()
+})
+
+localStorage.setItem("entries",JSON.stringify(entries))
+
+document.getElementById("book").value=""
+document.getElementById("pages").value=""
+
+updateUI()
+
+}
+
+function deleteEntry(i){
+
+entries.splice(i,1)
+
+localStorage.setItem("entries",JSON.stringify(entries))
+
+updateUI()
+
+}
+
+function editEntry(i){
+
+let newBook=prompt("Kitap adı",entries[i].book)
+let newPages=prompt("Sayfa",entries[i].pages)
+
+if(newBook) entries[i].book=newBook
+if(newPages) entries[i].pages=parseInt(newPages)
+
+localStorage.setItem("entries",JSON.stringify(entries))
+
+updateUI()
+
+}
+
+function renderEntries(){
+
+let div=document.getElementById("entries")
+div.innerHTML=""
+
+entries.forEach((e,i)=>{
+
+div.innerHTML+=`
+<div class="book">
+
+<b>${e.book}</b><br>
+
+${e.pages} sayfa - ${e.date}
+
+<br>
+
+<button class="edit" onclick="editEntry(${i})">Düzenle</button>
+
+<button class="delete" onclick="deleteEntry(${i})">Sil</button>
+
+</div>
+`
+
+})
+
+}
+
+function renderLibrary(){
+
+let books=[...new Set(entries.map(e=>e.book))]
+let div=document.getElementById("library")
+div.innerHTML=""
+
+books.forEach(b=>{
+div.innerHTML+=`📖 ${b}<br>`
+})
+
+}
+
+function renderBadges(){
+
+let total=entries.reduce((a,b)=>a+b.pages,0)
+
+let badges=[]
+
+if(total>100) badges.push("100 Sayfa")
+if(total>500) badges.push("500 Sayfa")
+if(total>1000) badges.push("1000 Sayfa")
+if(total>3000) badges.push("Kitap Kurdu")
+
+let div=document.getElementById("badges")
+div.innerHTML=""
+
+badges.forEach(b=>{
+div.innerHTML+=`<span class="badge">${b}</span>`
+})
+
+}
+
+function updateProgress(){
+
+let today=new Date().toLocaleDateString()
+
+let todayPages=entries
+.filter(e=>e.date===today)
+.reduce((a,b)=>a+b.pages,0)
+
+document.getElementById("progress").innerText =
+"Günlük: "+todayPages+" / "+goal+" sayfa"
+
+}
+
+function drawChart(){
+
+let ctx=document.getElementById("chart")
+
+let pages=entries.map(e=>e.pages)
+let dates=entries.map(e=>e.date)
+
+new Chart(ctx,{
+type:"line",
+data:{
+labels:dates,
+datasets:[{
+label:"Okunan Sayfa",
+data:pages,
+borderWidth:3,
+tension:0.3
+}]
+}
+})
+
+}
+
+function updateUI(){
+
+renderEntries()
+renderLibrary()
+renderBadges()
+updateProgress()
+drawChart()
+
+}
+
+updateUI()
+
+</script>
+
+</body>
+</html>
